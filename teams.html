@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Random Team Generator</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; max-width: 900px; margin: auto; }
+    textarea, input { width: 100%; margin-bottom: 10px; }
+    button { padding: 10px 15px; margin: 5px 10px 15px 0; cursor: pointer; }
+
+    .group-container { display: flex; flex-wrap: wrap; gap: 15px; margin-top: 20px; }
+    .group {
+      background: #eef5ff;
+      padding: 15px;
+      border-radius: 10px;
+      min-width: 200px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+    }
+
+    .nameTag {
+      display: inline-block;
+      background: #fff;
+      padding: 5px 10px;
+      border-radius: 6px;
+      margin: 4px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+
+    #messages { margin-top: 10px; font-size: 14px; }
+  </style>
+</head>
+<body>
+
+  <h1>Random Team Generator</h1>
+
+  <h3>Names (one per line):</h3>
+  <textarea id="names" rows="8" placeholder="Enter names..."></textarea>
+
+  <label>Students per group:</label>
+  <input type="number" id="perGroup">
+
+  <label>OR number of groups:</label>
+  <input type="number" id="groupCount">
+
+  <button id="generate">Generate Teams</button>
+  <button id="saveNames">Save Name List</button>
+  <button id="loadNames">Load Saved List</button>
+  <button id="clearNames">Clear Saved List</button>
+
+  <div id="messages"></div>
+
+  <h2>Generated Teams:</h2>
+  <div id="results" class="group-container"></div>
+
+  <script>
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function getNames() {
+      return document.getElementById("names").value
+        .split("\n")
+        .map(n => n.trim())
+        .filter(n => n.length > 0);
+    }
+
+    function showMessage(msg, isError=false) {
+      const m = document.getElementById("messages");
+      m.textContent = msg;
+      m.style.color = isError ? "red" : "#333";
+    }
+
+    document.getElementById("generate").addEventListener("click", () => {
+      const names = getNames();
+      const perGroup = parseInt(document.getElementById("perGroup").value);
+      const groupCount = parseInt(document.getElementById("groupCount").value);
+      const results = document.getElementById("results");
+
+      results.innerHTML = "";
+      showMessage("");
+
+      if (names.length === 0) {
+        showMessage("Please enter at least one name.", true);
+        return;
+      }
+
+      if (perGroup && groupCount) {
+        showMessage("Fill ONLY one: per group OR number of groups.", true);
+        return;
+      }
+      if (!perGroup && !groupCount) {
+        showMessage("Enter either students per group OR number of groups.", true);
+        return;
+      }
+
+      const shuffled = shuffle([...names]);
+      let groups = [];
+
+      if (perGroup) {
+        for (let i = 0; i < shuffled.length; i += perGroup) {
+          groups.push(shuffled.slice(i, i + perGroup));
+        }
+      } else {
+        groups = Array.from({ length: groupCount }, () => []);
+        shuffled.forEach((name, index) => {
+          groups[index % groupCount].push(name);
+        });
+      }
+
+      groups.forEach((group, index) => {
+        const div = document.createElement("div");
+        div.className = "group";
+        div.innerHTML = `<h3>Group ${index + 1}</h3>`;
+        group.forEach(name => {
+          const tag = document.createElement("div");
+          tag.className = "nameTag";
+          tag.textContent = name;
+          div.appendChild(tag);
+        });
+        results.appendChild(div);
+      });
+
+      showMessage(`Created ${groups.length} groups.`);
+    });
+
+    // Save/load/clear features
+    document.getElementById("saveNames").addEventListener("click", () => {
+      localStorage.setItem("savedNames", document.getElementById("names").value);
+      showMessage("Names saved.");
+    });
+
+    document.getElementById("loadNames").addEventListener("click", () => {
+      const saved = localStorage.getItem("savedNames");
+      if (!saved) {
+        showMessage("No saved list found.", true);
+        return;
+      }
+      document.getElementById("names").value = saved;
+      showMessage("Loaded saved names.");
+    });
+
+    document.getElementById("clearNames").addEventListener("click", () => {
+      localStorage.removeItem("savedNames");
+      showMessage("Saved names cleared.");
+    });
+  </script>
+
+</body>
